@@ -1,0 +1,13 @@
+package com.erp.tcm;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest
+class TcmApplicationTests {
+
+	@Test
+	void testPage() {
+	}
+
+}
