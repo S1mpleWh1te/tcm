@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { h, ref, getCurrentInstance} from 'vue';
-import { CrownFilled, DollarCircleFilled,LikeFilled,IdcardFilled, DeleteFilled,DatabaseFilled } from '@ant-design/icons-vue';
+import { CrownFilled, DollarCircleFilled,LikeFilled,IdcardFilled, DeleteFilled,DatabaseFilled,RiseOutlined } from '@ant-design/icons-vue';
 import { MenuProps, message } from 'ant-design-vue'
 import { useUserStore } from '../store';
 
@@ -59,6 +59,11 @@ const items = ref<MenuProps['items']>([
     icon: () => h(IdcardFilled),
     label: '用户信息',
     title: '用户信息',
+  },{
+    key: 'changeRecord',
+    icon: () => h(RiseOutlined),
+    label: '调价信息',
+    title: '调价信息',
   },
 ]);
 

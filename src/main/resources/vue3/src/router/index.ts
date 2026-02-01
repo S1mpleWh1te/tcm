@@ -8,6 +8,7 @@ import RechargeRecord from '../views/memberRechargeRecord.vue'
 import ProgramInfo from "../views/programInfo.vue";
 import RevokeRecord from "../views/revokeRecord.vue";
 import User from "../views/user.vue";
+import changRecord from "../views/changRecord.vue";
 
 const routes = [
     {
@@ -48,6 +49,11 @@ const routes = [
             name:'revokeRecord',
             path:'/revokeRecord',
             component:RevokeRecord
+        },
+        {
+            name:'changeRecord',
+            path:'/changeRecord',
+            component:changRecord
         }]
     }
 ]

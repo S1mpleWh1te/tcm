@@ -11,6 +11,7 @@ import com.erp.tcm.entity.RevokeRecord;
 import com.erp.tcm.entity.User;
 import com.erp.tcm.service.*;
 import com.erp.tcm.util.WebUtils;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
@@ -44,21 +45,31 @@ public class MemberRechargeController {
             @RequestParam(value = "currUserAccount", required = false) String currUserAccount,
             @RequestParam(value = "currToken", required = false) String currToken,
             @RequestParam(value = "cardId", required = false) String cardId,
+            @RequestParam(value = "likeSearch", required = false) Boolean likeSearch,
             @RequestParam(value = "current") Integer current,
-            @RequestParam(value = "pageSize") Integer pageSize){
+            @RequestParam(value = "pageSize") Integer pageSize) {
 
-        if(!CheckTokenUtils.isAllow(currUserAccount, currToken, traceDataService))
+        if (! CheckTokenUtils.isAllow(currUserAccount, currToken, traceDataService))
             throw new IllegalStateException("身份信息过期");
 
         final Long beginTimeBin = WebUtils.parseBeginTime(beginTime);
         final Long endTimeBin = WebUtils.parseEndTime(endTime);
 
-        QueryWrapper<MemberRechargeRecord> queryWrapper = new QueryWrapper<MemberRechargeRecord>()
-                .likeLeft(StringUtils.hasText(account), "member_account", account)
-                .likeLeft(StringUtils.hasText(cardId), "card_id", cardId)
-                .ge("record_time_bin", beginTimeBin)
-                .le("record_time_bin", endTimeBin)
-                .orderByDesc("id");
+        QueryWrapper<MemberRechargeRecord> queryWrapper;
+        if (likeSearch == null || likeSearch)
+            queryWrapper = new QueryWrapper<MemberRechargeRecord>()
+                    .likeLeft(StringUtils.hasText(account), "member_account", account)
+                    .likeLeft(StringUtils.hasText(cardId), "card_id", cardId)
+                    .ge("record_time_bin", beginTimeBin)
+                    .le("record_time_bin", endTimeBin)
+                    .orderByDesc("id");
+        else
+            queryWrapper = new QueryWrapper<MemberRechargeRecord>()
+                    .eq(StringUtils.hasText(account), "member_account", account)
+                    .eq(StringUtils.hasText(cardId), "card_id", cardId)
+                    .ge("record_time_bin", beginTimeBin)
+                    .le("record_time_bin", endTimeBin)
+                    .orderByDesc("id");
 
         IPage<MemberRechargeRecord> iPage = Page.of(current, pageSize);
         return service.page(iPage, queryWrapper);
@@ -70,16 +81,16 @@ public class MemberRechargeController {
             @RequestParam(value = "currUserAccount", required = false) String currUserAccount,
             @RequestParam(value = "currToken", required = false) String currToken,
             @RequestParam(value = "current") Integer current,
-            @RequestParam(value = "pageSize") Integer pageSize){
+            @RequestParam(value = "pageSize") Integer pageSize) {
 
-        if(!CheckTokenUtils.isAllow(currUserAccount, currToken, traceDataService))
+        if (! CheckTokenUtils.isAllow(currUserAccount, currToken, traceDataService))
             throw new IllegalStateException("身份信息过期");
 
         final Long beginTimeBin = WebUtils.parseBeginTime("2000-01-01");
         final Long endTimeBin = WebUtils.convertTimeStamp(LocalDateTime.now());
 
         QueryWrapper<MemberRechargeRecord> queryWrapper = new QueryWrapper<MemberRechargeRecord>()
-                .likeLeft(StringUtils.hasText(account), "member_account", account)
+                .eq(StringUtils.hasText(account), "member_account", account)
                 .ge("record_time_bin", beginTimeBin)
                 .le("record_time_bin", endTimeBin)
                 .orderByDesc("id");
@@ -92,9 +103,9 @@ public class MemberRechargeController {
     public boolean revokeRecharge(
             @RequestParam(value = "currUserAccount") String currUserAccount,
             @RequestParam(value = "currToken") String currToken,
-            @RequestParam(value = "id") Long id){
+            @RequestParam(value = "id") Long id) {
 
-        if(!CheckTokenUtils.isAllow(currUserAccount, currToken, traceDataService))
+        if (! CheckTokenUtils.isAllow(currUserAccount, currToken, traceDataService))
             throw new IllegalStateException("身份信息过期");
 
         QueryWrapper<User> userQueryWrapper = new QueryWrapper<User>()
@@ -108,7 +119,7 @@ public class MemberRechargeController {
                 .eq("id", id);
 
         MemberRechargeRecord memberRechargeRecord = service.getOne(queryWrapper);
-        if(memberRechargeRecord == null)
+        if (memberRechargeRecord == null)
             return false;
 
         UpdateWrapper<Member> wrapper = new UpdateWrapper<Member>()

@@ -125,7 +125,7 @@ function search(bool:boolean){
  if(bool)
  memberSearch.value.current = 1;
 
- proxy?.$axios.get(`/api/recharge?currUserAccount=${pinia.account}&currToken=${pinia.token}&current=${memberSearch.value.current}&pageSize=${memberSearch.value.pageSize}&account=${memberSearch.value.account}&cardId=${memberSearch.value.cardId}&beginTime=${memberSearch.value.beginTime}&endTime=${memberSearch.value.endTime}`)
+ proxy?.$axios.get(`/api/recharge?currUserAccount=${pinia.account}&currToken=${pinia.token}&current=${memberSearch.value.current}&pageSize=${memberSearch.value.pageSize}&account=${encodeURIComponent(memberSearch.value.account)}&cardId=${memberSearch.value.cardId}&beginTime=${memberSearch.value.beginTime}&endTime=${memberSearch.value.endTime}`)
     .then((res:any) => {
       if(res.status == 200){
         if(bool) message.success('查询成功');

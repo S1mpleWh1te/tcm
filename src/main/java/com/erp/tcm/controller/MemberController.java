@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -50,6 +49,7 @@ public class MemberController {
             @RequestParam(value = "account", required = false) String account,
             @RequestParam(value = "name", required = false) String name,
             @RequestParam(value = "cardId", required = false) String cardId,
+            @RequestParam(value = "asc", required = false) Boolean asc,
             @RequestParam(value = "currUserAccount", required = false) String currUserAccount,
             @RequestParam(value = "currToken", required = false) String currToken,
             @RequestParam(value = "current") Integer current,
@@ -57,12 +57,21 @@ public class MemberController {
 
         if (!CheckTokenUtils.isAllow(currUserAccount, currToken, traceDataService))
             throw new IllegalStateException("身份信息过期");
+        QueryWrapper<Member> queryWrapper;
+        if(asc == null || asc){
+            queryWrapper = new QueryWrapper<Member>()
+                    .likeLeft(StringUtils.hasText(account), "account", account)
+                    .likeLeft(StringUtils.hasText(cardId), "card_id", cardId)
+                    .likeRight(StringUtils.hasText(name), "name", name)
+                    .orderByAsc("balance");
+        }else{
+            queryWrapper = new QueryWrapper<Member>()
+                    .likeLeft(StringUtils.hasText(account), "account", account)
+                    .likeLeft(StringUtils.hasText(cardId), "card_id", cardId)
+                    .likeRight(StringUtils.hasText(name), "name", name)
+                    .orderByDesc("balance");
+        }
 
-        QueryWrapper<Member> queryWrapper = new QueryWrapper<Member>()
-                .likeLeft(StringUtils.hasText(account), "account", account)
-                .likeLeft(StringUtils.hasText(cardId), "card_id", cardId)
-                .likeRight(StringUtils.hasText(name), "name", name)
-                .orderByAsc("id");
         IPage<Member> iPage = Page.of(current, pageSize);
         return memberService.page(iPage, queryWrapper);
     }
@@ -83,6 +92,7 @@ public class MemberController {
             }
             final LocalDateTime now = LocalDateTime.now();
             member.setMtime(now.format(WebUtils.TIME_FORMATTER));
+            member.setRechargeTime(now.format(WebUtils.TIME_FORMATTER));
 
             memberService.save(member);
 
@@ -107,6 +117,7 @@ public class MemberController {
         oldMember.setBalance(member.getBalance());
         oldMember.setCardId(member.getCardId());
         oldMember.setMtime(now.format(WebUtils.TIME_FORMATTER));
+        oldMember.setRechargeTime(now.format(WebUtils.TIME_FORMATTER));
 
         memberService.updateById(oldMember);
 

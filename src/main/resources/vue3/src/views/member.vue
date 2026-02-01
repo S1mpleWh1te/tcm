@@ -11,6 +11,7 @@ interface MemberSearch{
   name:string,
   current: number,
   pageSize: number,
+  asc:boolean
 }
 
 interface ConsumeRecordSearch{
@@ -61,6 +62,13 @@ interface MemberRechargeInfo{
   operator:string,
 }
 
+interface ChangeRecordInfo{
+  id:number,
+  recordTime:string,
+  recordTimeBin:number,
+  operator:string,
+}
+
 const instance = getCurrentInstance();
 
 const proxy = instance?.appContext.config.globalProperties;
@@ -71,6 +79,7 @@ const memberSearch:Ref<MemberSearch> = ref<MemberSearch>({
   cardId: '',
   current: 1,
   pageSize: 10,
+  asc:true
 })
 
 const consumeRecordSearch:Ref<ConsumeRecordSearch> = ref<ConsumeRecordSearch>({
@@ -97,6 +106,8 @@ const addForm = ref<MemberAddInfo>({
   balance:'',
   cardId:''
 })
+
+const changeRecordInfo = ref<ChangeRecordInfo>();
 
 const selectPrograms = ref([]);
 
@@ -150,6 +161,7 @@ const columns = [
     title: '余额',
     dataIndex: 'balance',
     align:'center',
+    sorter: true,
     width:'8%'
   },
   {
@@ -314,6 +326,11 @@ const tableChange: TableProps['onChange'] =
   ) => {
     memberSearch.value.current = _pag.current;
     memberSearch.value.pageSize = _pag.pageSize;
+    if(_sorter.order === "descend"){
+      memberSearch.value.asc = false;
+    }else{
+      memberSearch.value.asc = true;
+    }
 
     search(false);
 }
@@ -347,7 +364,7 @@ const isAllowClick = ref(true);
 function search(bool:boolean){
   if(bool)
   memberSearch.value.current = 1;
-  proxy?.$axios.get(`/api/member?currUserAccount=${pinia.account}&currToken=${pinia.token}&current=${memberSearch.value.current}&pageSize=${memberSearch.value.pageSize}&account=${memberSearch.value.account}&cardId=${memberSearch.value.cardId}&name=${memberSearch.value.name}`)
+  proxy?.$axios.get(`/api/member?currUserAccount=${pinia.account}&currToken=${pinia.token}&current=${memberSearch.value.current}&pageSize=${memberSearch.value.pageSize}&account=${encodeURIComponent(memberSearch.value.account)}&cardId=${memberSearch.value.cardId}&name=${memberSearch.value.name}&asc=${memberSearch.value.asc}`)
     .then((res:any) => {
       if(res.status == 200){
         if(bool) message.success('查询成功');
@@ -372,7 +389,7 @@ function search(bool:boolean){
 }
 
 function consumeSearch(){
-  proxy?.$axios.get(`/api/consume/member?currUserAccount=${pinia.account}&currToken=${pinia.token}&current=${consumeRecordSearch.value.current}&pageSize=${consumeRecordSearch.value.pageSize}&account=${consumeRecordSearch.value.account}`)
+  proxy?.$axios.get(`/api/consume/member?currUserAccount=${pinia.account}&currToken=${pinia.token}&current=${consumeRecordSearch.value.current}&pageSize=${consumeRecordSearch.value.pageSize}&account=${encodeURIComponent(consumeRecordSearch.value.account)}`)
     .then((res:any) => {
       if(res.status == 200){
         consumeDataSources.value = res.data.records;
@@ -394,7 +411,7 @@ function consumeSearch(){
 }
 
 function rechargeSearch(){
-  proxy?.$axios.get(`/api/recharge/member?currUserAccount=${pinia.account}&currToken=${pinia.token}&current=${rechargeRecordSearch.value.current}&pageSize=${rechargeRecordSearch.value.pageSize}&account=${rechargeRecordSearch.value.account}`)
+  proxy?.$axios.get(`/api/recharge/member?currUserAccount=${pinia.account}&currToken=${pinia.token}&current=${rechargeRecordSearch.value.current}&pageSize=${rechargeRecordSearch.value.pageSize}&account=${encodeURIComponent(rechargeRecordSearch.value.account)}`)
     .then((res:any) => {
       if(res.status == 200){
         rechargeDataSources.value = res.data.records;
@@ -643,7 +660,38 @@ const bodyStyle =ref({
 height:'400px',
 overflowY:'auto',
 overflowX:'hidden'
-}) 
+})
+
+function searchChange(){
+  proxy?.$axios.get(`/api/change-record/last?currUserAccount=${pinia.account}&currToken=${pinia.token}`)
+    .then((res:any) => {
+      if(res.status == 200){
+        changeRecordInfo.value = res.data.records.length > 0 ? res.data.records[0] : null;
+      }
+    }).catch(function (error:any) {
+      if(error.response.status == 500){
+        message.warn('身份信息已过期');
+        pinia.account = '';
+        pinia.user = '';
+        pinia.token = '';
+        proxy?.$router.push('/')
+      }
+    });
+}
+searchChange();
+
+function clacClass(record:any, _index:any){
+  var timestamp = new Date(record.rechargeTime).getTime();
+  
+  timestamp = timestamp / 1000;
+    
+  if(changeRecordInfo.value == null)  {
+    return ''; 
+  }
+  if(timestamp < changeRecordInfo.value.recordTimeBin){
+    return 'table-striped'; 
+  }
+}
 </script>
 
 <template>
@@ -688,7 +736,9 @@ overflowX:'hidden'
     :columns="columns"
     :data-source="dataSources"
     :pagination="pagination"
+    :rowClassName="clacClass"
     @change="tableChange"
+    
     bordered
     size="small"
     style="text-align: center;"
@@ -897,5 +947,12 @@ overflowX:'hidden'
 }
 .modal .ant-form-item{
   margin: 20px;
+}
+
+</style>
+
+<style>
+.table-striped {   
+    color: red;   
 }
 </style>

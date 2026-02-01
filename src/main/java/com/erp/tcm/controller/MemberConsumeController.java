@@ -12,7 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @RestController()
@@ -42,6 +41,7 @@ public class MemberConsumeController {
             @RequestParam(value = "cardId", required = false) String cardId,
             @RequestParam(value = "currUserAccount", required = false) String currUserAccount,
             @RequestParam(value = "currToken", required = false) String currToken,
+            @RequestParam(value = "likeSearch", required = false) Boolean likeSearch,
             @RequestParam(value = "current") Integer current,
             @RequestParam(value = "pageSize") Integer pageSize) {
 
@@ -50,12 +50,21 @@ public class MemberConsumeController {
         final Long beginTimeBin = WebUtils.parseBeginTime(beginTime);
         final Long endTimeBin = WebUtils.parseEndTime(endTime);
 
-        QueryWrapper<MemberConsumeRecord> queryWrapper = new QueryWrapper<MemberConsumeRecord>()
+        QueryWrapper<MemberConsumeRecord> queryWrapper;
+        if(likeSearch == null || likeSearch)
+            queryWrapper = new QueryWrapper<MemberConsumeRecord>()
                 .likeLeft(StringUtils.hasText(account), "member_account", account)
                 .likeLeft(StringUtils.hasText(cardId), "card_id", cardId)
                 .ge("record_time_bin", beginTimeBin)
                 .le("record_time_bin", endTimeBin)
                 .orderByDesc("id");
+        else
+            queryWrapper = new QueryWrapper<MemberConsumeRecord>()
+                    .eq(StringUtils.hasText(account), "member_account", account)
+                    .eq(StringUtils.hasText(cardId), "card_id", cardId)
+                    .ge("record_time_bin", beginTimeBin)
+                    .le("record_time_bin", endTimeBin)
+                    .orderByDesc("id");
 
         IPage<MemberConsumeRecord> iPage = Page.of(current, pageSize);
         return service.page(iPage, queryWrapper);
@@ -75,7 +84,7 @@ public class MemberConsumeController {
         final Long endTimeBin = WebUtils.convertTimeStamp(LocalDateTime.now());
 
         QueryWrapper<MemberConsumeRecord> queryWrapper = new QueryWrapper<MemberConsumeRecord>()
-                .likeLeft(StringUtils.hasText(account), "member_account", account)
+                .eq(StringUtils.hasText(account), "member_account", account)
                 .ge("record_time_bin", beginTimeBin)
                 .le("record_time_bin", endTimeBin)
                 .orderByDesc("id");
