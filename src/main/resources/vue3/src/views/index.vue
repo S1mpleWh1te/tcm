@@ -3,6 +3,7 @@ import { h, ref, getCurrentInstance} from 'vue';
 import { CrownFilled, DollarCircleFilled,LikeFilled,IdcardFilled, DeleteFilled,DatabaseFilled,RiseOutlined } from '@ant-design/icons-vue';
 import { MenuProps, message } from 'ant-design-vue'
 import { useUserStore } from '../store';
+import { buildQueryUrl } from '../utils/query';
 
 interface EditForm{
   account:string,
@@ -81,7 +82,13 @@ function logout(){
 
 function editPassword(){
   editForm.value.account = pinia.account;
-  proxy?.$axios.put(`/api/account/edit/password?currUserAccount=${pinia.account}&currToken=${pinia.token}&account=${editForm.value.account}&oldPassword=${editForm.value.oldPassword}&newPassword=${editForm.value.newPassword}`)
+  proxy?.$axios.put(buildQueryUrl('/api/account/edit/password', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    account: editForm.value.account,
+    oldPassword: editForm.value.oldPassword,
+    newPassword: editForm.value.newPassword,
+  }))
     .then((res:any) => {
       if(res.data){
         message.success('修改成功');

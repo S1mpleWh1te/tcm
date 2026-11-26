@@ -2,6 +2,7 @@
 import { message } from 'ant-design-vue';
 import {  getCurrentInstance, Ref, ref } from 'vue';
 import { useUserStore } from '../store';
+import { buildQueryUrl } from '../utils/query';
 const pinia = useUserStore();
 
 interface UserSearch{
@@ -59,7 +60,11 @@ const columns = [
 ]
 
 function search(bool:boolean){
-  proxy?.$axios.get(`/api/account?currUserAccount=${pinia.account}&currToken=${pinia.token}&account=${accountSearch.value.account}`)
+  proxy?.$axios.get(buildQueryUrl('/api/account', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    account: accountSearch.value.account,
+  }))
     .then((res:any) => {
       if(res.status == 200){
         if(bool) message.success('查询成功');
@@ -79,7 +84,10 @@ function search(bool:boolean){
 }
 
 function add(){
-  proxy?.$axios.put(`/api/account?currUserAccount=${pinia.account}&currToken=${pinia.token}`, addForm.value)
+  proxy?.$axios.put(buildQueryUrl('/api/account', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+  }), addForm.value)
     .then((res:any) => {
       if(res.data){
         message.success('新增成功');
@@ -107,7 +115,11 @@ function clearAddForm(){
 }
 
 function deleteRow(account:string){
-  proxy?.$axios.delete(`/api/account?currUserAccount=${pinia.account}&currToken=${pinia.token}&account=${account}`)
+  proxy?.$axios.delete(buildQueryUrl('/api/account', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    account,
+  }))
     .then((res:any) => {
       if(res.status == 500){
         message.warn('身份信息已过期');
@@ -124,6 +136,9 @@ function deleteRow(account:string){
       message.error('删除失败', error.response.status)
     });
 }
+
+// 进入页面时按默认查询条件自动查询
+search(false);
 </script>
 
 <template>

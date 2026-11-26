@@ -2,6 +2,7 @@
 import { getCurrentInstance, Ref, ref } from 'vue';
 import { message, TableProps } from 'ant-design-vue';
 import { useUserStore } from '../store';
+import { buildQueryUrl } from '../utils/query';
 const pinia = useUserStore();
 
 interface RevokeSearch{
@@ -124,7 +125,17 @@ function search(bool:boolean){
  if(revokeSearch.value.revokeType == undefined)
  revokeSearch.value.revokeType = '';
 
- proxy?.$axios.get(`/api/revoke?currUserAccount=${pinia.account}&currToken=${pinia.token}&current=${revokeSearch.value.current}&pageSize=${revokeSearch.value.pageSize}&account=${encodeURIComponent(revokeSearch.value.account)}&cardId=${revokeSearch.value.cardId}&beginTime=${revokeSearch.value.beginTime}&endTime=${revokeSearch.value.endTime}&revokeType=${revokeSearch.value.revokeType}`)
+ proxy?.$axios.get(buildQueryUrl('/api/revoke', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    current: revokeSearch.value.current,
+    pageSize: revokeSearch.value.pageSize,
+    account: revokeSearch.value.account,
+    cardId: revokeSearch.value.cardId,
+    beginTime: revokeSearch.value.beginTime,
+    endTime: revokeSearch.value.endTime,
+    revokeType: revokeSearch.value.revokeType,
+  }))
     .then((res:any) => {
       if(res.status == 200){
         if(bool) message.success('查询成功');
@@ -147,6 +158,9 @@ function search(bool:boolean){
       }
     });
 }
+
+// 进入页面时按默认查询条件自动查询
+search(false);
 </script>
 
 <template>

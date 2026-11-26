@@ -2,6 +2,7 @@
 import { getCurrentInstance, Ref, ref } from 'vue';
 import { message, TableProps } from 'ant-design-vue';
 import { useUserStore } from '../store';
+import { buildQueryUrl } from '../utils/query';
 const pinia = useUserStore();
 
 interface RecordSearch{
@@ -79,7 +80,14 @@ function search(bool:boolean){
  if(bool)
  recordSearch.value.current = 1;
 
- proxy?.$axios.get(`/api/change-record?currUserAccount=${pinia.account}&currToken=${pinia.token}&current=${recordSearch.value.current}&pageSize=${recordSearch.value.pageSize}&beginTime=${recordSearch.value.beginTime}&endTime=${recordSearch.value.endTime}`)
+ proxy?.$axios.get(buildQueryUrl('/api/change-record', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    current: recordSearch.value.current,
+    pageSize: recordSearch.value.pageSize,
+    beginTime: recordSearch.value.beginTime,
+    endTime: recordSearch.value.endTime,
+  }))
     .then((res:any) => {
       if(res.status == 200){
         if(bool) message.success('查询成功');
@@ -104,7 +112,11 @@ function search(bool:boolean){
 }
 
 function deleteI(id:string){
-  proxy?.$axios.delete(`/api/change-record?currUserAccount=${pinia.account}&currToken=${pinia.token}&id=${id}`)
+  proxy?.$axios.delete(buildQueryUrl('/api/change-record', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    id,
+  }))
     .then((res:any) => {
       if(res.status == 200){
         message.success('删除成功');
@@ -125,7 +137,10 @@ function deleteI(id:string){
 }
 
 function add(){
-  proxy?.$axios.put(`/api/change-record?currUserAccount=${pinia.account}&currToken=${pinia.token}`)
+  proxy?.$axios.put(buildQueryUrl('/api/change-record', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+  }))
     .then((res:any) => {
       if(res.status == 200){
         message.success('新增成功');
@@ -144,6 +159,9 @@ function add(){
       }
     });
 }
+
+// 进入页面时按默认查询条件自动查询
+search(false);
 </script>
 
 <template>

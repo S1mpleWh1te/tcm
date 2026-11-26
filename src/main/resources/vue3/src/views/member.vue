@@ -3,6 +3,7 @@ import { getCurrentInstance, Ref, ref } from 'vue';
 import { message, SelectProps, TableProps } from 'ant-design-vue';
 import { DownOutlined } from '@ant-design/icons-vue';
 import { useUserStore } from '../store';
+import { buildQueryUrl } from '../utils/query';
 const pinia = useUserStore();
 
 interface MemberSearch{
@@ -364,7 +365,16 @@ const isAllowClick = ref(true);
 function search(bool:boolean){
   if(bool)
   memberSearch.value.current = 1;
-  proxy?.$axios.get(`/api/member?currUserAccount=${pinia.account}&currToken=${pinia.token}&current=${memberSearch.value.current}&pageSize=${memberSearch.value.pageSize}&account=${encodeURIComponent(memberSearch.value.account)}&cardId=${memberSearch.value.cardId}&name=${memberSearch.value.name}&asc=${memberSearch.value.asc}`)
+  proxy?.$axios.get(buildQueryUrl('/api/member', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    current: memberSearch.value.current,
+    pageSize: memberSearch.value.pageSize,
+    account: memberSearch.value.account,
+    cardId: memberSearch.value.cardId,
+    name: memberSearch.value.name,
+    asc: memberSearch.value.asc,
+  }))
     .then((res:any) => {
       if(res.status == 200){
         if(bool) message.success('查询成功');
@@ -389,7 +399,13 @@ function search(bool:boolean){
 }
 
 function consumeSearch(){
-  proxy?.$axios.get(`/api/consume/member?currUserAccount=${pinia.account}&currToken=${pinia.token}&current=${consumeRecordSearch.value.current}&pageSize=${consumeRecordSearch.value.pageSize}&account=${encodeURIComponent(consumeRecordSearch.value.account)}`)
+  proxy?.$axios.get(buildQueryUrl('/api/consume/member', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    current: consumeRecordSearch.value.current,
+    pageSize: consumeRecordSearch.value.pageSize,
+    account: consumeRecordSearch.value.account,
+  }))
     .then((res:any) => {
       if(res.status == 200){
         consumeDataSources.value = res.data.records;
@@ -411,7 +427,13 @@ function consumeSearch(){
 }
 
 function rechargeSearch(){
-  proxy?.$axios.get(`/api/recharge/member?currUserAccount=${pinia.account}&currToken=${pinia.token}&current=${rechargeRecordSearch.value.current}&pageSize=${rechargeRecordSearch.value.pageSize}&account=${encodeURIComponent(rechargeRecordSearch.value.account)}`)
+  proxy?.$axios.get(buildQueryUrl('/api/recharge/member', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    current: rechargeRecordSearch.value.current,
+    pageSize: rechargeRecordSearch.value.pageSize,
+    account: rechargeRecordSearch.value.account,
+  }))
     .then((res:any) => {
       if(res.status == 200){
         rechargeDataSources.value = res.data.records;
@@ -433,7 +455,10 @@ function rechargeSearch(){
 }
 
 function add(){
-  proxy?.$axios.put(`/api/member?currUserAccount=${pinia.account}&currToken=${pinia.token}`, addForm.value)
+  proxy?.$axios.put(buildQueryUrl('/api/member', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+  }), addForm.value)
     .then((res:any) => {
       if(res.data){
         message.success('新增成功');
@@ -467,7 +492,10 @@ function consume(){
     return;
   }
   isAllowClick.value = false;
-  proxy?.$axios.post(`/api/member/consume?currUserAccount=${pinia.account}&currToken=${pinia.token}`, { account:consumeAccount.value, selectPrograms: selectPrograms.value })
+  proxy?.$axios.post(buildQueryUrl('/api/member/consume', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+  }), { account:consumeAccount.value, selectPrograms: selectPrograms.value })
     .then((res:any) => {
       if(res.data){
         message.success(consumeAccount.value + '消费成功');
@@ -495,7 +523,10 @@ function recharge(){
     return;
   }
   isAllowClick.value = false;
-  proxy?.$axios.post(`/api/member/recharge?currUserAccount=${pinia.account}&currToken=${pinia.token}`, { account:rechargeAccount.value, rechargePrice: rechargePrice.value })
+  proxy?.$axios.post(buildQueryUrl('/api/member/recharge', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+  }), { account:rechargeAccount.value, rechargePrice: rechargePrice.value })
     .then((res:any) => {
       if(res.data){
         message.success(rechargeAccount.value + '充值成功');
@@ -529,7 +560,10 @@ function openRecharge(val:string){
 }
 
 function getPrograms(){
-  proxy?.$axios.get(`/api/program-info?currUserAccount=${pinia.account}&currToken=${pinia.token}`)
+  proxy?.$axios.get(buildQueryUrl('/api/program-info', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+  }))
     .then((res:any) => {
       if(res.status == 200){
         options.value = res.data.map((dt:any) => ({value:dt.programNo, label:(dt.programName+ '(' + dt.balance + ')')}))
@@ -555,7 +589,10 @@ function edit(record:MemberInfo){
 }
 
 function editUpload(){
-  proxy?.$axios.put(`/api/member/edit?currUserAccount=${pinia.account}&currToken=${pinia.token}`, editForm.value)
+  proxy?.$axios.put(buildQueryUrl('/api/member/edit', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+  }), editForm.value)
     .then((res:any) => {
       if(res.data){
         message.success('修改成功');
@@ -586,7 +623,11 @@ function clearEditForm(){
 }
 
 function deleteInfo(record:MemberInfo){
-  proxy?.$axios.delete(`/api/member?currUserAccount=${pinia.account}&currToken=${pinia.token}&account=${record.account}`)
+  proxy?.$axios.delete(buildQueryUrl('/api/member', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    account: record.account,
+  }))
     .then((res:any) => {
       if(res.data){
         message.success('删除成功');
@@ -628,7 +669,11 @@ function openRechageRecord(val:string){
 }
 
 function revoke(id:string){
-  proxy?.$axios.post(`/api/consume/revoke?currUserAccount=${pinia.account}&currToken=${pinia.token}&id=${id}`)
+  proxy?.$axios.post(buildQueryUrl('/api/consume/revoke', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    id,
+  }))
     .then((res:any) => {
       if(res.status == 200){
         message.success('撤销成功');
@@ -663,7 +708,10 @@ overflowX:'hidden'
 })
 
 function searchChange(){
-  proxy?.$axios.get(`/api/change-record/last?currUserAccount=${pinia.account}&currToken=${pinia.token}`)
+  proxy?.$axios.get(buildQueryUrl('/api/change-record/last', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+  }))
     .then((res:any) => {
       if(res.status == 200){
         changeRecordInfo.value = res.data.records.length > 0 ? res.data.records[0] : null;
@@ -692,6 +740,9 @@ function clacClass(record:any, _index:any){
     return 'table-striped'; 
   }
 }
+
+// 进入页面时按默认查询条件自动查询
+search(false);
 </script>
 
 <template>

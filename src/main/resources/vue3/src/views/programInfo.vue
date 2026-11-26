@@ -2,6 +2,7 @@
 import { message } from 'ant-design-vue';
 import {  getCurrentInstance, Ref, ref } from 'vue';
 import { useUserStore } from '../store';
+import { buildQueryUrl } from '../utils/query';
 const pinia = useUserStore();
 
 interface ProgramSearch{
@@ -66,7 +67,11 @@ const columns = [
 ]
 
 function search(bool:boolean){
-  proxy?.$axios.get(`/api/program-info?currUserAccount=${pinia.account}&currToken=${pinia.token}&programNo=${programSearch.value.programNo}`)
+  proxy?.$axios.get(buildQueryUrl('/api/program-info', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    programNo: programSearch.value.programNo,
+  }))
     .then((res:any) => {
       if(res.status == 200){
         if(bool) message.success('查询成功');
@@ -86,7 +91,10 @@ function search(bool:boolean){
 }
 
 function add(){
-  proxy?.$axios.put(`/api/program-info?currUserAccount=${pinia.account}&currToken=${pinia.token}`, addForm.value)
+  proxy?.$axios.put(buildQueryUrl('/api/program-info', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+  }), addForm.value)
     .then((res:any) => {
       if(res.data){
         message.success('新增成功');
@@ -114,7 +122,11 @@ function clearAddForm(){
 }
 
 function deleteRow(programNo:string){
-  proxy?.$axios.delete(`/api/program-info?currUserAccount=${pinia.account}&currToken=${pinia.token}&programNo=${programNo}`)
+  proxy?.$axios.delete(buildQueryUrl('/api/program-info', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    programNo,
+  }))
     .then((res:any) => {
       if(res.data){
         message.success('删除成功');
@@ -130,6 +142,9 @@ function deleteRow(programNo:string){
       }
     });
 }
+
+// 进入页面时按默认查询条件自动查询
+search(false);
 </script>
 
 <template>

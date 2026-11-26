@@ -2,6 +2,7 @@
 import { getCurrentInstance, Ref, ref } from 'vue';
 import { message, TableProps } from 'ant-design-vue';
 import { useUserStore } from '../store';
+import { buildQueryUrl } from '../utils/query';
 const pinia = useUserStore();
 
 interface MemberConsumeSearch{
@@ -130,7 +131,16 @@ function search(bool:boolean){
  if(bool)
  memberSearch.value.current = 1;
 
- proxy?.$axios.get(`/api/consume?currUserAccount=${pinia.account}&currToken=${pinia.token}&current=${memberSearch.value.current}&pageSize=${memberSearch.value.pageSize}&account=${encodeURIComponent(memberSearch.value.account)}&cardId=${memberSearch.value.cardId}&beginTime=${memberSearch.value.beginTime}&endTime=${memberSearch.value.endTime}`)
+ proxy?.$axios.get(buildQueryUrl('/api/consume', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    current: memberSearch.value.current,
+    pageSize: memberSearch.value.pageSize,
+    account: memberSearch.value.account,
+    cardId: memberSearch.value.cardId,
+    beginTime: memberSearch.value.beginTime,
+    endTime: memberSearch.value.endTime,
+  }))
     .then((res:any) => {
       if(res.status == 200){
         if(bool) message.success('查询成功');
@@ -155,7 +165,11 @@ function search(bool:boolean){
 }
 
 function revoke(id:string){
-  proxy?.$axios.post(`/api/consume/revoke?currUserAccount=${pinia.account}&currToken=${pinia.token}&id=${id}`)
+  proxy?.$axios.post(buildQueryUrl('/api/consume/revoke', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+    id,
+  }))
     .then((res:any) => {
       if(res.status == 200){
         message.success('撤销成功');
@@ -179,6 +193,9 @@ function detail(record:MemberConsumeInfo){
   detailInfos.value = JSON.parse(record.detail);
   detailVisible.value = true;
 }
+
+// 进入页面时按默认查询条件自动查询
+search(false);
 
 const bodyStyle =ref({
 height:'400px',
