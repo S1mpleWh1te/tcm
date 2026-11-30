@@ -73,11 +73,17 @@ function push(val:any){
 }
 
 function logout(){
-  pinia.account = '';
-  pinia.user = '';
-  pinia.token = '';
-  message.success('退出登陆成功')
-  proxy?.$router.push('/')
+  // 通知后端删除当前 token，避免退出后 token 仍可被继续使用
+  proxy?.$axios.post(buildQueryUrl('/api/login/logout', {
+    currUserAccount: pinia.account,
+    currToken: pinia.token,
+  })).finally(() => {
+    pinia.account = '';
+    pinia.user = '';
+    pinia.token = '';
+    message.success('退出登陆成功')
+    proxy?.$router.push('/')
+  })
 }
 
 function editPassword(){
@@ -96,6 +102,7 @@ function editPassword(){
         clearEditForm();
         pinia.account = '';
         pinia.user = '';
+        pinia.token = '';
         proxy?.$router.push('/')
       }else message.error('修改失败');
     }).catch(function (error:any) {

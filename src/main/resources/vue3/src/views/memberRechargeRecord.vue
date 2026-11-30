@@ -40,7 +40,7 @@ const memberSearch:Ref<MemberRechargeSearch> = ref<MemberRechargeSearch>({
   pageSize: 10,
 })
 
-const dataSources= ref<Array<MemberRechargeInfo>>()
+const dataSources= ref<Array<MemberRechargeInfo>>([])
 
 const columns = [
   {
@@ -166,13 +166,12 @@ function revoke(id:string){
     id,
   }))
     .then((res:any) => {
-      if(res.status == 200){
+      if(res.data === true){
         message.success('撤销成功');
-        search(false);
       }else {
-        message.error('撤销失败')
-        search(false);
+        message.error('撤销失败：该记录可能已被撤销')
       }
+      search(false);
     }).catch(function (error:any) {
       if(error.response.status == 500){
         message.warn('身份信息已过期');
@@ -180,6 +179,8 @@ function revoke(id:string){
         pinia.user = '';
         pinia.token = '';
         proxy?.$router.push('/')
+      }else{
+        message.error('撤销失败，请稍后重试')
       }
     });
 }

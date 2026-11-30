@@ -13,15 +13,27 @@ const loginForm = ref({
   password:''
 })
 
+const loading = ref(false)
+
 function login(){
+  if(!loginForm.value.account || !loginForm.value.password){
+    message.warning('请输入账号和密码');
+    return;
+  }
+  loading.value = true;
   proxy?.$axios.post('/api/login',loginForm.value)
     .then((res:any) => {
-      if(res.data.msg == ''){
+      if(res.data.token && res.data.msg == ''){
+        // 必须先写入 store（含 token），否则路由守卫会把跳转拦回登录页
+        pinia.setUser(res.data.displayName, res.data.account, res.data.token);
         message.success('登陆成功');
         proxy?.$router.push('/index')
-        pinia.setUser(res.data.displayName, res.data.account, res.data.token);
-      }else message.error('登陆失败')
+      }else message.error(res.data.msg || '登陆失败')
     })
+    .catch((error:any) => {
+      message.error(error?.response?.data?.msg || '登陆失败，请稍后重试')
+    })
+    .finally(() => { loading.value = false })
 }
 </script>
 
@@ -47,11 +59,11 @@ function login(){
         label="密码"
         name="password"
         >
-        <a-input-password v-model:value="loginForm.password"  />
+        <a-input-password v-model:value="loginForm.password" @pressEnter="login" />
         </a-form-item>
     </a-form>
 
-    <a-button type="primary" html-type="submit" style="margin: auto;" @click="login">登录</a-button>
+    <a-button type="primary" html-type="submit" :loading="loading" style="margin: auto;" @click="login">登录</a-button>
     </div>
   </div>
 </template>

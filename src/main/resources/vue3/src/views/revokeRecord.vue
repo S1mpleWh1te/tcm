@@ -42,7 +42,7 @@ const revokeSearch:Ref<RevokeSearch> = ref<RevokeSearch>({
   pageSize: 10,
 })
 
-const dataSources= ref<Array<RevokeInfo>>()
+const dataSources= ref<Array<RevokeInfo>>([])
 
 const columns = [
   {

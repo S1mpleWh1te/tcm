@@ -34,8 +34,8 @@ public class RevokeRecordController {
             @RequestParam(value = "currToken", required = false) String currToken,
             @RequestParam(value = "cardId", required = false) String cardId,
             @RequestParam(value = "revokeType", required = false) String revokeType,
-            @RequestParam(value = "current") Integer current,
-            @RequestParam(value = "pageSize") Integer pageSize){
+            @RequestParam(value = "current", required = false, defaultValue = "1") Integer current,
+            @RequestParam(value = "pageSize", required = false, defaultValue = "10") Integer pageSize){
 
         if(!CheckTokenUtils.isAllow(currUserAccount, currToken, traceDataService))
             throw new IllegalStateException("身份信息过期");
@@ -51,7 +51,7 @@ public class RevokeRecordController {
                 .le("record_time_bin", endTimeBin)
                 .orderByAsc("id");
 
-        IPage<RevokeRecord> iPage = Page.of(current, pageSize);
+        IPage<RevokeRecord> iPage = Page.of(WebUtils.normalizeCurrent(current), WebUtils.normalizePageSize(pageSize));
 
         return revokeRecordService.page(iPage, queryWrapper);
     }

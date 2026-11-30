@@ -17,6 +17,5 @@ app.config.globalProperties.$router = router;
 app.use(Antd)
 app.use(pinia)
 app.use(router)
-app.use(axios)
 
 app.mount('#app')

@@ -245,6 +245,12 @@ const consumeColumns = [
     dataIndex: 'operator',
     align:'center',
     width:'15%'
+  },
+  {
+    title: '操作',
+    dataIndex: 'operation',
+    align:'center',
+    width:'12%'
   }
 ];
 
@@ -296,6 +302,12 @@ const rechargeColumns = [
     dataIndex: 'recordTime',
     align:'center',
     width:'20%'
+  },
+  {
+    title: '操作',
+    dataIndex: 'operation',
+    align:'center',
+    width:'12%'
   }
 ]
 
@@ -455,10 +467,26 @@ function rechargeSearch(){
 }
 
 function add(){
+  const account = String(addForm.value.account || '').trim();
+  const name = String(addForm.value.name || '').trim();
+  const balanceText = String(addForm.value.balance ?? '').trim();
+  if(!account || !name){
+    message.warning('账号和名字不能为空');
+    return;
+  }
+  if(balanceText !== '' && !/^-?\d+(\.\d{1,2})?$/.test(balanceText)){
+    message.warning('金额必须是最多两位小数的数字（可为负数）');
+    return;
+  }
   proxy?.$axios.put(buildQueryUrl('/api/member', {
     currUserAccount: pinia.account,
     currToken: pinia.token,
-  }), addForm.value)
+  }), {
+    account,
+    name,
+    balance: balanceText === '' ? 0 : Number(balanceText),
+    cardId: String(addForm.value.cardId || '').trim() || null,
+  })
     .then((res:any) => {
       if(res.data){
         message.success('新增成功');
@@ -475,6 +503,8 @@ function add(){
         pinia.user = '';
         pinia.token = '';
         proxy?.$router.push('/')
+      }else{
+        message.error(error?.response?.data?.msg || '新增失败，请检查输入')
       }
     });
 }
@@ -489,6 +519,10 @@ function clearAddForm(){
 
 function consume(){
   if(! isAllowClick.value){
+    return;
+  }
+  if(!selectPrograms.value || selectPrograms.value.length === 0){
+    message.warning('请至少选择一个诊疗项目');
     return;
   }
   isAllowClick.value = false;
@@ -513,20 +547,30 @@ function consume(){
         pinia.user = '';
         pinia.token = '';
         proxy?.$router.push('/')
+      }else{
+        message.error('消费失败，请稍后重试')
       }
+    }).finally(function () {
+      // 必须等请求结束再恢复按钮，否则双击会重复提交
+      isAllowClick.value = true;
     });
-  isAllowClick.value = true;
 }
 
 function recharge(){
   if(! isAllowClick.value){
     return;
   }
+  const amountText = String(rechargePrice.value).trim();
+  if(!/^\d+(\.\d{1,2})?$/.test(amountText) || Number(amountText) <= 0){
+    message.warning('请输入大于 0 且最多两位小数的充值金额');
+    return;
+  }
+  const amount = Number(amountText);
   isAllowClick.value = false;
   proxy?.$axios.post(buildQueryUrl('/api/member/recharge', {
     currUserAccount: pinia.account,
     currToken: pinia.token,
-  }), { account:rechargeAccount.value, rechargePrice: rechargePrice.value })
+  }), { account:rechargeAccount.value, rechargePrice: amount })
     .then((res:any) => {
       if(res.data){
         message.success(rechargeAccount.value + '充值成功');
@@ -544,9 +588,12 @@ function recharge(){
         pinia.user = '';
         pinia.token = '';
         proxy?.$router.push('/')
+      }else{
+        message.error('充值失败，请稍后重试')
       }
+    }).finally(function () {
+      isAllowClick.value = true;
     });
-    isAllowClick.value = true;
 }
 
 function openCosume(val:string){
@@ -589,10 +636,25 @@ function edit(record:MemberInfo){
 }
 
 function editUpload(){
+  const name = String(editForm.value.name || '').trim();
+  const balanceText = String(editForm.value.balance ?? '').trim();
+  if(!name){
+    message.warning('名字不能为空');
+    return;
+  }
+  if(balanceText !== '' && !/^-?\d+(\.\d{1,2})?$/.test(balanceText)){
+    message.warning('金额必须是最多两位小数的数字（可为负数）');
+    return;
+  }
   proxy?.$axios.put(buildQueryUrl('/api/member/edit', {
     currUserAccount: pinia.account,
     currToken: pinia.token,
-  }), editForm.value)
+  }), {
+    account: editForm.value.account,
+    name,
+    balance: balanceText === '' ? undefined : Number(balanceText),
+    cardId: String(editForm.value.cardId || '').trim() || null,
+  })
     .then((res:any) => {
       if(res.data){
         message.success('修改成功');
@@ -609,6 +671,8 @@ function editUpload(){
         pinia.user = '';
         pinia.token = '';
         proxy?.$router.push('/')
+      }else{
+        message.error(error?.response?.data?.msg || '修改失败，请检查输入')
       }
     });
 }
@@ -668,20 +732,21 @@ function openRechageRecord(val:string){
   rechargeRecordVisible.value = true;
 }
 
-function revoke(id:string){
-  proxy?.$axios.post(buildQueryUrl('/api/consume/revoke', {
+function revoke(id:string, type:'consume'|'recharge' = 'consume'){
+  const url = type === 'consume' ? '/api/consume/revoke' : '/api/recharge/revoke';
+  proxy?.$axios.post(buildQueryUrl(url, {
     currUserAccount: pinia.account,
     currToken: pinia.token,
     id,
   }))
     .then((res:any) => {
-      if(res.status == 200){
+      if(res.data === true){
         message.success('撤销成功');
-        search(false);
       }else {
-        message.error('撤销失败')
-        search(false);
+        message.error('撤销失败：该记录可能已被撤销')
       }
+      search(false);
+      if(type === 'consume') consumeSearch(); else rechargeSearch();
     }).catch(function (error:any) {
       if(error.response.status == 500){
         message.warn('身份信息已过期');
@@ -689,12 +754,19 @@ function revoke(id:string){
         pinia.user = '';
         pinia.token = '';
         proxy?.$router.push('/')
+      }else{
+        message.error('撤销失败，请稍后重试')
       }
     });
 }
 
 function detail(record:MemberConsumeInfo){
-  consumeDetailInfos.value = JSON.parse(record.detail);
+  try{
+    consumeDetailInfos.value = record.detail ? JSON.parse(record.detail) : [];
+  }catch{
+    consumeDetailInfos.value = [];
+    message.error('消费明细解析失败');
+  }
   consumeRecordVisible.value = false;
   consumeDetailVisible.value = true;
 }
@@ -926,7 +998,7 @@ search(false);
           title="确定撤销吗？"
           ok-text="确定"
           cancel-text="取消"
-          @confirm="revoke(record.id)"
+          @confirm="revoke(record.id, 'consume')"
         >
         <a-button type="link">撤销</a-button>
         </a-popconfirm>
@@ -971,7 +1043,7 @@ search(false);
           title="确定撤销吗？"
           ok-text="确定"
           cancel-text="取消"
-          @confirm="revoke(record.id)"
+          @confirm="revoke(record.id, 'recharge')"
         >
         <a-button type="link">撤销</a-button>
         </a-popconfirm>

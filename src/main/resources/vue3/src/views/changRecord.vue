@@ -30,7 +30,7 @@ const recordSearch:Ref<RecordSearch> = ref<RecordSearch>({
   pageSize: 10,
 })
 
-const dataSources= ref<Array<RecordInfo>>()
+const dataSources= ref<Array<RecordInfo>>([])
 
 const columns = [
   {

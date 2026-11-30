@@ -41,7 +41,7 @@ const memberSearch:Ref<MemberConsumeSearch> = ref<MemberConsumeSearch>({
   pageSize: 10,
 })
 
-const dataSources= ref<Array<MemberConsumeInfo>>()
+const dataSources= ref<Array<MemberConsumeInfo>>([])
 
 const detailInfos = ref<any>();
 
@@ -171,13 +171,12 @@ function revoke(id:string){
     id,
   }))
     .then((res:any) => {
-      if(res.status == 200){
+      if(res.data === true){
         message.success('撤销成功');
-        search(false);
       }else {
-        message.error('撤销失败')
-        search(false);
+        message.error('撤销失败：该记录可能已被撤销')
       }
+      search(false);
     }).catch(function (error:any) {
       if(error.response.status == 500){
         message.warn('身份信息已过期');
@@ -185,12 +184,19 @@ function revoke(id:string){
         pinia.user = '';
         pinia.token = '';
         proxy?.$router.push('/')
+      }else{
+        message.error('撤销失败，请稍后重试')
       }
     });
 }
 
 function detail(record:MemberConsumeInfo){
-  detailInfos.value = JSON.parse(record.detail);
+  try{
+    detailInfos.value = record.detail ? JSON.parse(record.detail) : [];
+  }catch{
+    detailInfos.value = [];
+    message.error('消费明细解析失败');
+  }
   detailVisible.value = true;
 }
 

@@ -1,9 +1,9 @@
 spring:
   datasource:
-    url: jdbc:mysql://127.0.0.1:3306/tcm?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&serverTimezone=Asia/Shanghai
+    url: ${TCM_DB_URL:jdbc:mysql://127.0.0.1:3306/tcm?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&serverTimezone=Asia/Shanghai}
     driver-class-name: com.mysql.cj.jdbc.Driver
-    username: root
-    password: root
+    username: ${TCM_DB_USERNAME:root}
+    password: ${TCM_DB_PASSWORD:root}
   web:
     resources:
       static-locations: classpath:vue3/dist

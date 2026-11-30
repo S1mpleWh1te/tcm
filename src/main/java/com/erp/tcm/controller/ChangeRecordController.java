@@ -40,8 +40,8 @@ public class ChangeRecordController {
             @RequestParam(value = "endTime", required = false) String endTime,
             @RequestParam(value = "currUserAccount", required = false) String currUserAccount,
             @RequestParam(value = "currToken", required = false) String currToken,
-            @RequestParam(value = "current") Integer current,
-            @RequestParam(value = "pageSize") Integer pageSize){
+            @RequestParam(value = "current", required = false, defaultValue = "1") Integer current,
+            @RequestParam(value = "pageSize", required = false, defaultValue = "10") Integer pageSize){
         if(! CheckTokenUtils.isAllow(currUserAccount, currToken, traceDataService))
             throw new IllegalStateException("身份信息过期");
 
@@ -53,7 +53,7 @@ public class ChangeRecordController {
                 .le("record_time_bin", endTimeBin)
                 .orderByDesc("id");
 
-        IPage<ChangeRecord> iPage = Page.of(current, pageSize);
+        IPage<ChangeRecord> iPage = Page.of(WebUtils.normalizeCurrent(current), WebUtils.normalizePageSize(pageSize));
 
         return changeRecordService.page(iPage, queryWrapper);
     }

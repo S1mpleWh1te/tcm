@@ -63,4 +63,22 @@ const router = createRouter({
     routes
 })
 
+// 未登录（或 token 已被清空）不允许直接进入业务页面；已登录访问登录页则回首页
+router.beforeEach((to) => {
+    let token = ''
+    try {
+        token = JSON.parse(localStorage.getItem('user') || '{}')?.token || ''
+    } catch {
+        token = ''
+    }
+
+    if (to.path !== '/' && !token) {
+        return { path: '/' }
+    }
+    if (to.path === '/' && token) {
+        return { path: '/index' }
+    }
+    return true
+})
+
 export default router
